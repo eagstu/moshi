@@ -7,6 +7,12 @@ Todas as mudanças notáveis do Moshi são documentadas aqui.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.0.8-beta] — 2026-12-06
+
+### Corrigido
+
+- **Aviso de atualização demorava a aparecer**: a cópia antiga cacheava a resposta "sem atualização" por **30 minutos** — quem checou antes do push propagar na CDN do GitHub (~5 min) ficava sem o aviso amarelo por meia hora, mesmo com versão nova publicada. Agora o cache local dura **5 minutos** e a checagem usa cache-buster na URL, ignorando o cache da CDN — o aviso aparece em poucos minutos após o lançamento.
+
 ## [0.0.7-beta] — 2026-12-06
 
 ### Sobre esta versão
