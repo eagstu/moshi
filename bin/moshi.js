@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { parseSshxUrl } from "../lib/url.js";
 import { execCommand, listSession } from "../lib/exec.js";
-import { daemonExec } from "../lib/daemon.js";
+import { daemonExec, shutdownDaemon, shutdownAllDaemons } from "../lib/daemon.js";
 import { attach } from "../lib/attach.js";
 import { checkForUpdate, printUpdateNotice, runUpdate } from "../lib/update.js";
 import { banner, gray, green, red, yellow } from "../lib/style.js";
@@ -17,6 +17,8 @@ const HELP_BODY = `Uso:
   moshi <url> "<comando>"         Executa um comando e sai
   moshi <url> --script <arq.sh>   Executa um script linha a linha
   moshi <url> --list              Lista terminais e usuários da sessão
+  moshi close <url>               Encerra a conexão persistente da sessão
+  moshi close                     Encerra todas as conexões persistentes
   moshi update                    Atualiza o Moshi para a última versão
 
 Opções:
@@ -29,6 +31,7 @@ Opções:
 
 A conexão é persistente por padrão: o primeiro comando mantém a sessão
 aberta em segundo plano e os próximos reutilizam a mesma conexão.
+Encerre com 'moshi close' quando não precisar mais.
 
 A URL precisa conter a chave: https://sshx.io/s/<id>#<chave>[,<senha>]
 Com senha de escrita, o Moshi pode digitar; sem, apenas observa.
@@ -36,7 +39,7 @@ Com senha de escrita, o Moshi pode digitar; sem, apenas observa.
 Exemplos:
   moshi "https://sshx.io/s/A1b2C3#chave-secreta" "uname -a"
   moshi "https://sshx.io/s/A1b2C3#chave,senha" "df -h"
-  moshi "https://sshx.io/s/A1b2C3#chave,senha" --script deploy.sh
+  moshi close "https://sshx.io/s/A1b2C3#chave,senha"
 `;
 
 function fail(msg) {
@@ -85,6 +88,32 @@ function parseArgs(argv) {
 
 const { opts, rest } = parseArgs(process.argv.slice(2));
 
+if (rest[0] === "close") {
+  const target = rest[1];
+  if (target) {
+    let parsed;
+    try {
+      parsed = parseSshxUrl(target);
+    } catch (err) {
+      fail(err.message);
+    }
+    const had = await shutdownDaemon(parsed);
+    console.log(
+      had
+        ? green("[moshi] conexão persistente encerrada.")
+        : gray("[moshi] nenhuma conexão persistente ativa para essa sessão.")
+    );
+  } else {
+    const count = await shutdownAllDaemons();
+    console.log(
+      count > 0
+        ? green(`[moshi] ${count} conexão(ões) persistente(s) encerrada(s).`)
+        : gray("[moshi] nenhuma conexão persistente ativa.")
+    );
+  }
+  process.exit(0);
+}
+
 if (rest[0] === "update") {
   process.exit(await runUpdate());
 }
@@ -104,6 +133,8 @@ try {
 }
 
 const updateCheck = checkForUpdate(localVersion);
+
+process.on("SIGINT", () => process.exit(130));
 
 process.on("unhandledRejection", (err) => {
   console.error(red("moshi: " + (err && err.message)));

@@ -8,6 +8,7 @@ import path from "node:path";
 import { MockSshx } from "./mock-server.js";
 import { execCommand, listSession, runCommand } from "../lib/exec.js";
 import { SshxSession, connectSession } from "../lib/session.js";
+import { daemonExec, shutdownDaemon } from "../lib/daemon.js";
 import { parseSshxUrl } from "../lib/url.js";
 
 const run = promisify(execFile);
@@ -89,6 +90,17 @@ test("estabilizador: reconecta sozinho após queda e continua servindo comandos"
   assert.equal(code, 0);
   assert.match(output, /depois-da-queda/);
   session.close();
+});
+
+test("moshi close encerra o daemon da conexão persistente", async () => {
+  const parsed = parseSshxUrl(mock.url);
+  await daemonExec(parsed, "echo setup-close", { timeoutMs: 10000 });
+  assert.equal(await shutdownDaemon(parsed), true, "deve encerrar o daemon ativo");
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(await shutdownDaemon(parsed), false, "daemon deve ter saído");
+  const { output } = await daemonExec(parsed, "echo depois-do-close", { timeoutMs: 15000 });
+  assert.match(output, /depois-do-close/, "deve subir um daemon novo transparentemente");
+  await shutdownDaemon(parsed);
 });
 
 test("conexão persistente: dois comandos do CLI usam a mesma conexão", async () => {

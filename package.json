@@ -1,6 +1,6 @@
 {
   "name": "moshi",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Cliente SSH para sessões SSHX — passe a URL, execute comandos",
   "type": "module",
   "main": "bin/moshi.js",

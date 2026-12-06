@@ -7,6 +7,14 @@ All notable changes to Moshi are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [0.0.5] — 2026-12-06
+
+### Added
+
+- **`moshi close <url>` command**: instantly stops the session's persistent connection (daemon). `moshi close` without a URL stops **all** local persistent connections — no more "process that won't close".
+- **Ctrl+C exit in attach**: the first Ctrl+C still goes to the remote terminal (interrupts commands there); pressing it **twice in a row** (less than 1 s apart) exits Moshi. Ctrl+] still works.
+- **Ctrl+C now stops commands immediately**: in exec/script/list modes, SIGINT exits right away with code 130.
+
 ## [0.0.4] — 2026-12-06
 
 ### Added

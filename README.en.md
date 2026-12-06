@@ -122,9 +122,10 @@ https://sshx.io/s/XXXXXXXXX#KEY,writePassword
 | Mode | How | What it does |
 |---|---|---|
 | **Exec** | `moshi <url> "command"` | Runs a command, prints its output and exits with the command's exit code. |
-| **Attach** | `moshi <url>` (no command) | Interactive terminal session, like a real SSH. `Ctrl+]` to detach. |
+| **Attach** | `moshi <url>` (no command) | Interactive terminal session, like a real SSH. `Ctrl+]` or Ctrl+C twice to exit. |
 | **List** | `moshi --list <url>` | Shows participants, open shells and whether you have write access. |
 | **Script** | `moshi --script <url>` | Prints only the raw command output, no frame — ideal for pipes. |
+| **Close** | `moshi close <url>` | Stops the session's persistent connection (or all of them, without URL). |
 | **Update** | `moshi update` | Updates Moshi to the latest version. |
 
 ## Persistent connection
@@ -137,7 +138,14 @@ moshi "$URL" "df -h"      # reuses the same connection, instant
 moshi "$URL" "uptime"     # same
 ```
 
-The daemon exits by itself after 15 idle minutes (tunable with `MOSHI_DAEMON_IDLE`, in ms) or when the session closes. For the old behavior (connect, run and exit), use `--no-daemon` or the `MOSHI_NO_DAEMON=1` variable.
+The daemon exits by itself after 15 idle minutes (tunable with `MOSHI_DAEMON_IDLE`, in ms) or when the session closes. To stop it manually:
+
+```sh
+moshi close "https://sshx.io/s/…#KEY"   # stops this session's connection
+moshi close                              # stops all persistent connections
+```
+
+For the old behavior (connect, run and exit), use `--no-daemon` or the `MOSHI_NO_DAEMON=1` variable.
 
 ### Stabilizer
 
@@ -277,6 +285,8 @@ All cryptography happens locally; the SSHX server only sees encrypted bytes. The
 | Network error / ECONNREFUSED | Host, proxy or firewall blocking `wss://`. Try opening the session in a browser on the same network. |
 | Strange command output with the daemon | Run once with `--no-daemon` to isolate the problem, or kill the daemon by waiting 15 minutes. |
 | Connection dropping all the time | The stabilizer reconnects on its own (see `reconnecting…` in attach). If it drops in a loop, check the network/proxy between you and the SSHX server. |
+| "The Moshi process won't close" | What keeps running is the persistent connection daemon (in the background, no terminal). Stop it with `moshi close <url>` or `moshi close`. |
+| Ctrl+C doesn't exit attach | In attach, the first Ctrl+C goes to the remote terminal (interrupts the command there). Press Ctrl+C **twice** in a row, or use Ctrl+]. |
 
 ## Uninstall
 
@@ -302,7 +312,7 @@ npm install
 npm test
 ```
 
-Tests use Node's native runner (`node --test`) and spin up a local **mock SSHX server** (loopback) that speaks the real protocol with the same cryptography: 18 tests across crypto and integration (including connection drop + automatic reconnection).
+Tests use Node's native runner (`node --test`) and spin up a local **mock SSHX server** (loopback) that speaks the real protocol with the same cryptography: 19 tests across crypto and integration (connection drop, automatic reconnection and daemon shutdown included).
 
 Changes per version are documented in the changelog, in three languages: [Português](CHANGELOG.md) · [English](CHANGELOG.en.md) · [हिन्दी](CHANGELOG.hi.md).
 
