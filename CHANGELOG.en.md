@@ -14,6 +14,7 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - **Automatic persistent connection**: the first command of a session keeps the connection open in the background (local daemon via local socket/named pipes) and the following commands reuse the same connection — no reconnecting per command and **no flag needed**. The daemon exits by itself after 15 idle minutes (`MOSHI_DAEMON_IDLE`) or when the session closes.
 - **Update notice**: if there is a new version on GitHub, every command shows in yellow `An update is available! Install v<version> with moshi update` (check with a 30-minute cache; `MOSHI_NO_UPDATE_CHECK=1` disables it).
 - **`moshi update` command**: downloads and runs the official installer (Linux/macOS/Termux via `install.sh`, Windows via `install.ps1`).
+- Changelog documented in three languages (Português, English, हिन्दी) with links between them.
 
 ### Removed
 

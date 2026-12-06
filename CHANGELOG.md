@@ -14,6 +14,7 @@ e o projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - **Conexão persistente automática**: o primeiro comando de uma sessão mantém a conexão aberta em segundo plano (daemon local, socket/pipes nomeados) e os próximos comandos reutilizam a mesma conexão — sem reconectar a cada comando e **sem precisar de flag**. O daemon se encerra sozinho após 15 minutos ocioso (`MOSHI_DAEMON_IDLE`) ou quando a sessão fecha.
 - **Aviso de atualização**: se houver versão nova no GitHub, todo comando mostra em amarelo `An update is available! Install v<versão> with moshi update` (checagem com cache de 30 minutos; `MOSHI_NO_UPDATE_CHECK=1` desativa).
 - **Comando `moshi update`**: baixa e executa o instalador oficial (Linux/macOS/Termux via `install.sh`, Windows via `install.ps1`).
+- Changelog documentado em três idiomas (Português, English, हिन्दी) com links entre eles.
 
 ### Removido
 
