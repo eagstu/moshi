@@ -2,6 +2,8 @@
 
 Todas as mudanças notáveis do Moshi são documentadas aqui.
 
+- **Idiomas / Languages / भाषाएँ:** [Português](CHANGELOG.md) · [English](CHANGELOG.en.md) · [हिन्दी](CHANGELOG.hi.md)
+
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
@@ -25,7 +27,7 @@ e o projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
-- **Modo REPL persistente** (`moshi <url> --repl`): conecta **uma vez** e executa quantos comandos quiser na mesma conexão, sem reconectar a cada comando. A saída e o código de saída aparecem a cada linha; encerra com `sair`, `exit`, `quit` ou Ctrl+D. Ctrl+C envia SIGINT ao terminal remoto, como em um SSH de verdade.
+- **Modo REPL persistente** (`moshi <url> --repl`): conecta **uma vez** e executa quantos comandos quiser na mesma conexão, sem reconectar a cada comando. A saída e o código de saída aparecem a cada linha; encerra com `sair`, `exit`, `quit` ou Ctrl+D. Ctrl+C envia SIGINT ao terminal remoto, como em um SSH de verdade. (Removido na 0.0.3.)
 - `CHANGELOG.md`.
 
 ### Alterado

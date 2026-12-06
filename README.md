@@ -294,7 +294,7 @@ npm test
 
 Os testes usam o runner nativo do Node (`node --test`) e sobem um **servidor SSHX mock** local (loopback) que fala o protocolo real com a mesma criptografia: 8 testes de criptografia + 9 de integração.
 
-As mudanças de cada versão estão em [CHANGELOG.md](CHANGELOG.md).
+As mudanças de cada versão estão no changelog, em três idiomas: [Português](CHANGELOG.md) · [English](CHANGELOG.en.md) · [हिन्दी](CHANGELOG.hi.md).
 
 ## Estrutura do projeto
 
@@ -318,7 +318,7 @@ moshi/
 │   └── integration.test.js
 ├── install.sh            Instalador Linux/macOS/Termux
 ├── install.ps1           Instalador Windows
-├── CHANGELOG.md          Mudanças por versão
+├── CHANGELOG.md          Mudanças por versão (pt/en/hi)
 └── package.json
 ```
 

@@ -294,7 +294,7 @@ npm test
 
 टेस्ट Node के नेटिव रनर (`node --test`) से चलते हैं और लोकल **मॉक SSHX सर्वर** (लूपबैक) चलाते हैं जो उसी क्रिप्टोग्राफी के साथ असली प्रोटोकॉल बोलता है: 8 क्रिप्टो टेस्ट + 9 इंटीग्रेशन टेस्ट।
 
-हर वर्ज़न के बदलाव [CHANGELOG.md](CHANGELOG.md) में दर्ज हैं।
+हर वर्ज़न के बदलाव तीन भाषाओं में चेंजलॉग में दर्ज हैं: [Português](CHANGELOG.md) · [English](CHANGELOG.en.md) · [हिन्दी](CHANGELOG.hi.md)।
 
 ## प्रोजेक्ट संरचना
 
@@ -318,7 +318,7 @@ moshi/
 │   └── integration.test.js
 ├── install.sh            Linux/macOS/Termux इंस्टॉलर
 ├── install.ps1           Windows इंस्टॉलर
-├── CHANGELOG.md          हर वर्ज़न के बदलाव
+├── CHANGELOG.md          हर वर्ज़न के बदलाव (pt/en/hi)
 └── package.json
 ```
 

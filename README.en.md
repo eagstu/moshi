@@ -294,7 +294,7 @@ npm test
 
 Tests use Node's native runner (`node --test`) and spin up a local **mock SSHX server** (loopback) that speaks the real protocol with the same cryptography: 8 crypto tests + 9 integration tests.
 
-Changes per version are documented in [CHANGELOG.md](CHANGELOG.md).
+Changes per version are documented in the changelog, in three languages: [Português](CHANGELOG.md) · [English](CHANGELOG.en.md) · [हिन्दी](CHANGELOG.hi.md).
 
 ## Project structure
 
@@ -318,7 +318,7 @@ moshi/
 │   └── integration.test.js
 ├── install.sh            Linux/macOS/Termux installer
 ├── install.ps1           Windows installer
-├── CHANGELOG.md          Changes per version
+├── CHANGELOG.md          Changes per version (pt/en/hi)
 └── package.json
 ```
 
