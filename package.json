@@ -1,0 +1,28 @@
+{
+  "name": "moshi",
+  "version": "0.0.1",
+  "description": "Cliente SSH para sessões SSHX — passe a URL, execute comandos",
+  "type": "module",
+  "main": "bin/moshi.js",
+  "bin": {
+    "moshi": "./bin/moshi.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "sshx",
+    "ssh",
+    "terminal",
+    "cli"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "cbor-x": "^1.6.9",
+    "hash-wasm": "^4.11.0",
+    "ws": "^8.18.0"
+  }
+}
