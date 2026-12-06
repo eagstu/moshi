@@ -62,7 +62,7 @@ test("parseSshxUrl rejeita URLs sem sessão ou sem chave", () => {
 });
 
 test("wrapCommand esconde o marcador do eco", () => {
-  const wrapped = wrapCommand("echo oi");
-  assert.match(wrapped, /\( echo oi\n\)\necho __"MOSHI"_DONE_"\$\?"__/);
-  assert.doesNotMatch(wrapped, /__MOSHI_DONE_\d+__/);
+  const wrapped = wrapCommand("echo oi", "abc123");
+  assert.match(wrapped, /\( echo oi\n\)\necho __MOSHI_abc123_DONE_"\$\?"__/);
+  assert.doesNotMatch(wrapped, /__MOSHI_abc123_DONE_\d+__/);
 });

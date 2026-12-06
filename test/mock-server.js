@@ -26,6 +26,7 @@ export class MockSshx {
     this.wss = new WebSocketServer({ host: "127.0.0.1", port: 0 });
     await new Promise((resolve) => this.wss.once("listening", resolve));
     this.port = this.wss.address().port;
+    this.connections = 0;
     this.wss.on("connection", (ws) => this.#onConnection(ws));
 
     this.url = `ws://127.0.0.1:${this.port}/s/mocksession#${this.key}${this.writePassword ? "," + this.writePassword : ""}`;
@@ -42,6 +43,7 @@ export class MockSshx {
   }
 
   #onConnection(ws) {
+    this.connections++;
     this.#send(ws, { hello: [7, "moshi-mock"] });
     this.#send(ws, {
       users: [[7, { name: "host", cursor: null, focus: null, canWrite: true }]],
@@ -91,8 +93,9 @@ export class MockSshx {
         groupBuffer = trimmed.slice(1);
         return;
       }
-      if (/^echo\s+__"MOSHI"_DONE/.test(trimmed)) {
-        shellData(sid, `__MOSHI_DONE_${lastExit}__\n` + PROMPT);
+      const marker = trimmed.match(/^echo\s+__MOSHI_([A-Za-z0-9]+)_DONE_"?\$\?"?__$/);
+      if (marker) {
+        shellData(sid, `__MOSHI_${marker[1]}_DONE_${lastExit}__\n` + PROMPT);
         lastExit = 0;
         return;
       }

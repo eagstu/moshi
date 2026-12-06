@@ -121,6 +121,7 @@ https://sshx.io/s/XXXXXXXXX#KEY,writePassword
 |---|---|---|
 | **Exec** | `moshi <url> "command"` | Runs a command, prints its output and exits with the command's exit code. |
 | **Attach** | `moshi <url>` (no command) | Interactive terminal session, like a real SSH. `Ctrl+]` to detach. |
+| **REPL** | `moshi --repl <url>` | Many commands over the **same connection**, one per line — no reconnecting per command. `exit` or Ctrl+D quits. |
 | **List** | `moshi --list <url>` | Shows participants, open shells and whether you have write access. |
 | **Script** | `moshi --script <url>` | Prints only the raw command output, no frame — ideal for pipes. |
 
@@ -157,6 +158,16 @@ Interactive session:
 moshi "https://sshx.io/s/…#KEY"
 ```
 
+Many commands without reconnecting each time (REPL):
+
+```sh
+moshi --repl "https://sshx.io/s/…#KEY,password"
+# moshi> uname -a
+# Linux srv-…
+# moshi> df -h
+# moshi> exit
+```
+
 Inspect the session:
 
 ```sh
@@ -170,9 +181,10 @@ moshi --list "https://sshx.io/s/…#KEY"
 | `<url>` | SSHX session URL (required, positional). |
 | `[command]` | Command to run. Without a command, enters attach mode. |
 | `--new` | Creates a new clean terminal before running the command. |
+| `--repl` | Persistent REPL: connects once and runs many commands on the same connection. |
 | `--script` | Raw output, no frame (for pipelines). |
 | `--list` | Lists session users and shells without running anything. |
-| `--timeout <s>` | Timeout in seconds (default: 30). |
+| `--timeout <ms>` | Per-command timeout in milliseconds (default: 30000). |
 | `--name <name>` | Participant name shown to other users. |
 | `--echo` | Echoes the executed command into the output. |
 | `--help` | Help. |
@@ -221,8 +233,8 @@ All cryptography happens locally; the SSHX server only sees encrypted bytes. The
 |---|---|
 | `invalid encryption key` | The part after `#` is wrong or incomplete. Copy the whole URL, including the fragment. |
 | `read-only session` | The session requires a write password. Use `#key,password` in the URL. |
-| `timeout` exceeded | The command took longer than the limit. Increase it with `--timeout 120`. |
-| Old/empty output on exec | The current shell already had content on screen. Use `--new` to open a clean terminal. |
+| `timeout` exceeded | The command took longer than the limit. Increase it with `--timeout 120000`. |
+| Stale output on exec | Fixed in v0.02 (per-command nonce marker). Update Moshi; if the screen has a long history, `--new` opens a clean terminal. |
 | `moshi: command not found` | The symlink directory is not on your `PATH`. See the installer warning or redo the manual install. |
 | Installer returns 404 | Check the `raw.githubusercontent.com` URL and your connection. |
 | `Node.js >= 18 is required` | Update Node from [nodejs.org](https://nodejs.org) or your distro's package manager. |
@@ -252,7 +264,9 @@ npm install
 npm test
 ```
 
-Tests use Node's native runner (`node --test`) and spin up a local **mock SSHX server** (loopback) that speaks the real protocol with the same cryptography: 8 crypto tests + 7 integration tests.
+Tests use Node's native runner (`node --test`) and spin up a local **mock SSHX server** (loopback) that speaks the real protocol with the same cryptography: 8 crypto tests + 9 integration tests.
+
+Changes per version are documented in [CHANGELOG.md](CHANGELOG.md).
 
 ## Project structure
 
@@ -265,13 +279,16 @@ moshi/
 │   ├── url.js            SSHX URL parser
 │   ├── session.js        WebSocket, CBOR, shells, subscribe
 │   ├── exec.js           Command execution with end marker
-│   └── attach.js         Interactive mode (raw stdin)
+│   ├── repl.js           REPL mode (many commands on one connection)
+│   ├── attach.js         Interactive mode (raw stdin)
+│   └── style.js          CLI colors and visual identity
 ├── test/
 │   ├── mock-server.js    Fake SSHX server (real protocol)
 │   ├── crypto.test.js
 │   └── integration.test.js
 ├── install.sh            Linux/macOS/Termux installer
 ├── install.ps1           Windows installer
+├── CHANGELOG.md          Changes per version
 └── package.json
 ```
 

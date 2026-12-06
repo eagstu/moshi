@@ -121,6 +121,7 @@ https://sshx.io/s/XXXXXXXXX#CHAVE,senhaDeEscrita
 |---|---|---|
 | **Exec** | `moshi <url> "comando"` | Executa um comando, imprime a saída e sai com o código de saída do comando. |
 | **Attach** | `moshi <url>` (sem comando) | Sessão interativa no terminal, como um SSH de verdade. `Ctrl+]` para sair. |
+| **REPL** | `moshi --repl <url>` | Vários comandos na **mesma conexão**, um por linha — sem reconectar a cada comando. `sair` ou Ctrl+D encerra. |
 | **List** | `moshi --list <url>` | Mostra participantes, shells abertas e se você tem permissão de escrita. |
 | **Script** | `moshi --script <url>` | Imprime apenas a saída bruta do comando, sem moldura — ideal para pipes. |
 
@@ -157,6 +158,16 @@ Sessão interativa:
 moshi "https://sshx.io/s/…#CHAVE"
 ```
 
+Vários comandos sem reconectar a cada um (REPL):
+
+```sh
+moshi --repl "https://sshx.io/s/…#CHAVE,senha"
+# moshi> uname -a
+# Linux srv-… 
+# moshi> df -h
+# moshi> sair
+```
+
 Inspecionar a sessão:
 
 ```sh
@@ -170,9 +181,10 @@ moshi --list "https://sshx.io/s/…#CHAVE"
 | `<url>` | URL da sessão SSHX (obrigatória, posicional). |
 | `[comando]` | Comando a executar. Sem comando, entra no modo attach. |
 | `--new` | Cria um terminal novo e limpo antes de executar o comando. |
+| `--repl` | REPL persistente: conecta uma vez e roda vários comandos na mesma conexão. |
 | `--script` | Saída bruta, sem moldura (para usar em pipelines). |
 | `--list` | Lista usuários e shells da sessão, sem executar nada. |
-| `--timeout <s>` | Tempo limite em segundos (padrão: 30). |
+| `--timeout <ms>` | Tempo limite por comando em milissegundos (padrão: 30000). |
 | `--name <nome>` | Nome do participante mostrado aos outros usuários. |
 | `--echo` | Repete o comando executado na saída. |
 | `--help` | Ajuda. |
@@ -221,8 +233,8 @@ Toda a criptografia é feita localmente; o servidor SSHX só vê bytes cifrados.
 |---|---|
 | `chave de criptografia inválida` | A parte depois do `#` está errada ou incompleta. Copie a URL inteira, incluindo o fragmento. |
 | `sessão somente leitura` | A sessão exige senha de escrita. Use `#chave,senha` na URL. |
-| `timeout` esgotado | O comando demorou mais que o limite. Aumente com `--timeout 120`. |
-| Saída antiga/vazia no exec | A shell atual já tinha conteúdo na tela. Use `--new` para abrir um terminal limpo. |
+| `timeout` esgotado | O comando demorou mais que o limite. Aumente com `--timeout 120000`. |
+| Saída antiga no exec | Resolvido na v0.02 (marcador com nonce único). Atualize o Moshi; se a tela tiver muito histórico, `--new` abre um terminal limpo. |
 | `moshi: command not found` | O diretório do symlink não está no `PATH`. Veja o aviso do instalador ou refaça a instalação manual. |
 | Instalador dá 404 | Verifique a URL do `raw.githubusercontent.com` e sua conexão. |
 | `Node.js >= 18 é necessário` | Atualize o Node em [nodejs.org](https://nodejs.org) ou pelo gerenciador de pacotes da sua distro. |
@@ -252,7 +264,9 @@ npm install
 npm test
 ```
 
-Os testes usam o runner nativo do Node (`node --test`) e sobem um **servidor SSHX mock** local (loopback) que fala o protocolo real com a mesma criptografia: 8 testes de cripto + 7 de integração.
+Os testes usam o runner nativo do Node (`node --test`) e sobem um **servidor SSHX mock** local (loopback) que fala o protocolo real com a mesma criptografia: 8 testes de criptografia + 9 de integração.
+
+As mudanças de cada versão estão em [CHANGELOG.md](CHANGELOG.md).
 
 ## Estrutura do projeto
 
@@ -265,13 +279,16 @@ moshi/
 │   ├── url.js            Parser de URLs SSHX
 │   ├── session.js        WebSocket, CBOR, shells, subscribe
 │   ├── exec.js           Execução de comandos com marcador de fim
-│   └── attach.js         Modo interativo (raw stdin)
+│   ├── repl.js           Modo REPL (vários comandos na mesma conexão)
+│   ├── attach.js         Modo interativo (raw stdin)
+│   └── style.js          Cores e identidade visual do CLI
 ├── test/
 │   ├── mock-server.js    Servidor SSHX falso (protocolo real)
 │   ├── crypto.test.js
 │   └── integration.test.js
 ├── install.sh            Instalador Linux/macOS/Termux
 ├── install.ps1           Instalador Windows
+├── CHANGELOG.md          Mudanças por versão
 └── package.json
 ```
 

@@ -1,6 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -70,4 +70,27 @@ test("listSession retorna shells e usuários", async () => {
   assert.equal(info.sessionName, "moshi-mock");
   assert.ok(info.shells.length >= 1);
   assert.ok(info.users.length >= 1);
+});
+
+test("REPL roda vários comandos na mesma conexão", async () => {
+  const connectionsBefore = mock.connections;
+  const child = spawn(process.execPath, [BIN, mock.url, "--repl", "--timeout", "10000"], {
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  let out = "";
+  child.stdout.on("data", (d) => (out += d.toString("utf8")));
+  child.stderr.on("data", (d) => (out += d.toString("utf8")));
+  child.stdin.write("echo um\necho dois\necho tres\nsair\n");
+  const code = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("REPL não encerrou: " + out)), 20000);
+    child.on("exit", (c) => {
+      clearTimeout(timer);
+      resolve(c);
+    });
+  });
+  assert.equal(code, 0);
+  assert.match(out, /um/);
+  assert.match(out, /dois/);
+  assert.match(out, /tres/);
+  assert.equal(mock.connections, connectionsBefore + 1, "deve usar uma única conexão");
 });
