@@ -7,6 +7,12 @@ Todas as mudanças notáveis do Moshi são documentadas aqui.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.0.6] — 2026-12-06
+
+### Corrigido
+
+- **Aviso de atualização em toda invocação**: antes, a checagem só rodava quando a URL era válida — `moshi --new`, `moshi --help`, `moshi --name X` (sem URL) ou erros de URL saíam sem o aviso. Agora o check roda no início de **toda** execução do Moshi e o aviso aparece em todas as saídas: ajuda, erros, comandos e fechamento da conexão.
+
 ## [0.0.5] — 2026-12-06
 
 ### Adicionado

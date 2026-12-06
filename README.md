@@ -158,7 +158,7 @@ A conexão vem com um estabilizador embutido, ativo em todos os modos:
 
 ## Atualizações
 
-Se houver uma versão nova no GitHub, **qualquer comando** mostra o aviso em amarelo antes de sair:
+Se houver uma versão nova no GitHub, **qualquer invocação** mostra o aviso em amarelo antes de sair — comandos, `moshi --help`, até erros de URL:
 
 ```
 An update is available! Install v0.03 with moshi update

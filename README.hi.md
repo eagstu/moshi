@@ -158,7 +158,7 @@ moshi close                              # सभी परसिस्टें
 
 ## अपडेट
 
-अगर GitHub पर नया वर्ज़न है, तो **कोई भी कमांड** बाहर निकलने से पहले पीला नोटिस दिखाता है:
+अगर GitHub पर नया वर्ज़न है, तो **हर invocation** बाहर निकलने से पहले पीला नोटिस दिखाता है — कमांड, `moshi --help`, URL एरर समेत:
 
 ```
 An update is available! Install v0.03 with moshi update

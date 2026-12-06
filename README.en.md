@@ -158,7 +158,7 @@ Every mode ships with a built-in connection stabilizer:
 
 ## Updates
 
-If there is a new version on GitHub, **any command** shows the yellow notice before exiting:
+If there is a new version on GitHub, **every invocation** shows the yellow notice before exiting — commands, `moshi --help`, even URL errors:
 
 ```
 An update is available! Install v0.03 with moshi update

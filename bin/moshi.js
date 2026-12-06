@@ -42,12 +42,23 @@ Exemplos:
   moshi close "https://sshx.io/s/A1b2C3#chave,senha"
 `;
 
-function fail(msg) {
+// A checagem de atualização roda em TODA invocação, mesmo sem URL.
+const updateCheck = checkForUpdate(localVersion);
+
+process.on("SIGINT", () => process.exit(130));
+
+async function fail(msg) {
   console.error(red("moshi: " + msg));
+  await printUpdateNotice(updateCheck);
   process.exit(2);
 }
 
-function parseArgs(argv) {
+async function exitWithNotice(code) {
+  await printUpdateNotice(updateCheck);
+  process.exit(code);
+}
+
+async function parseArgs(argv) {
   const opts = {
     timeoutMs: 30000,
     name: "moshi",
@@ -64,7 +75,7 @@ function parseArgs(argv) {
       console.log(banner());
       console.log("");
       console.log(HELP_BODY);
-      process.exit(0);
+      await exitWithNotice(0);
     } else if (a === "--timeout") {
       opts.timeoutMs = parseInt(argv[++i], 10) || opts.timeoutMs;
     } else if (a === "--name") {
@@ -76,7 +87,8 @@ function parseArgs(argv) {
     } else if (a === "--list") {
       opts.list = true;
     } else if (a === "--script") {
-      opts.script = argv[++i] || fail("--script exige um caminho");
+      if (!argv[++i]) await fail("--script exige um caminho");
+      opts.script = argv[i];
     } else if (a === "--no-daemon") {
       opts.noDaemon = true;
     } else {
@@ -86,7 +98,11 @@ function parseArgs(argv) {
   return { opts, rest };
 }
 
-const { opts, rest } = parseArgs(process.argv.slice(2));
+const { opts, rest } = await parseArgs(process.argv.slice(2));
+
+if (rest[0] === "update") {
+  process.exit(await runUpdate());
+}
 
 if (rest[0] === "close") {
   const target = rest[1];
@@ -95,7 +111,7 @@ if (rest[0] === "close") {
     try {
       parsed = parseSshxUrl(target);
     } catch (err) {
-      fail(err.message);
+      await fail(err.message);
     }
     const had = await shutdownDaemon(parsed);
     console.log(
@@ -111,30 +127,22 @@ if (rest[0] === "close") {
         : gray("[moshi] nenhuma conexão persistente ativa.")
     );
   }
-  process.exit(0);
-}
-
-if (rest[0] === "update") {
-  process.exit(await runUpdate());
+  await exitWithNotice(0);
 }
 
 if (!rest.length) {
   console.log(banner());
   console.log("");
   console.log(HELP_BODY);
-  process.exit(1);
+  await exitWithNotice(1);
 }
 
 let url;
 try {
   url = parseSshxUrl(rest[0]);
 } catch (err) {
-  fail(err.message);
+  await fail(err.message);
 }
-
-const updateCheck = checkForUpdate(localVersion);
-
-process.on("SIGINT", () => process.exit(130));
 
 process.on("unhandledRejection", (err) => {
   console.error(red("moshi: " + (err && err.message)));
@@ -149,8 +157,7 @@ if (opts.list) {
     `${gray("terminais:")} ${info.shells.map(([id, w]) => `#${id} (${w.cols}x${w.rows})`).join(", ") || "nenhum"}`
   );
   console.log(`${gray("usuários:")} ${info.users.map(([, u]) => u.name || "?").join(", ") || "nenhum"}`);
-  await printUpdateNotice(updateCheck);
-  process.exit(0);
+  await exitWithNotice(0);
 }
 
 function runOne(command) {
@@ -165,15 +172,14 @@ if (opts.script) {
   try {
     script = readFileSync(opts.script, "utf8");
   } catch {
-    fail(`não foi possível ler o script: ${opts.script}`);
+    await fail(`não foi possível ler o script: ${opts.script}`);
   }
   try {
     const { code, output } = await runOne(script.trim());
     if (output.trim()) process.stdout.write(output.trimEnd() + "\n");
-    await printUpdateNotice(updateCheck);
-    process.exit(code);
+    await exitWithNotice(code);
   } catch (err) {
-    fail(err.message);
+    await fail(err.message);
   }
 }
 
@@ -182,10 +188,9 @@ if (rest.length > 1) {
   try {
     const { code, output } = await runOne(command);
     if (output.trim()) process.stdout.write(output.trimEnd() + "\n");
-    await printUpdateNotice(updateCheck);
-    process.exit(code);
+    await exitWithNotice(code);
   } catch (err) {
-    fail(err.message);
+    await fail(err.message);
   }
 }
 
