@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { MockSshx } from "./mock-server.js";
-import { execCommand, listSession } from "../lib/exec.js";
-import { SshxSession } from "../lib/session.js";
+import { execCommand, listSession, runCommand } from "../lib/exec.js";
+import { SshxSession, connectSession } from "../lib/session.js";
 import { parseSshxUrl } from "../lib/url.js";
 
 const run = promisify(execFile);
@@ -75,6 +75,20 @@ test("listSession retorna shells e usuários", async () => {
   assert.equal(info.sessionName, "moshi-mock");
   assert.ok(info.shells.length >= 1);
   assert.ok(info.users.length >= 1);
+});
+
+test("estabilizador: reconecta sozinho após queda e continua servindo comandos", async () => {
+  const before = mock.connections;
+  const session = await connectSession(parseSshxUrl(mock.url), { autoReconnect: true });
+  const sid = await session.ensureShell({});
+  const reconnected = new Promise((resolve) => session.once("reconnected", resolve));
+  mock.dropClients();
+  await reconnected;
+  assert.ok(mock.connections > before, "deve abrir uma nova conexão");
+  const { code, output } = await runCommand(session, sid, "echo depois-da-queda", { timeoutMs: 10000 });
+  assert.equal(code, 0);
+  assert.match(output, /depois-da-queda/);
+  session.close();
 });
 
 test("conexão persistente: dois comandos do CLI usam a mesma conexão", async () => {

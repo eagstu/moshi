@@ -158,6 +158,11 @@ export class MockSshx {
     });
   }
 
+  /** Derruba todos os clientes conectados (simula queda de rede). */
+  dropClients() {
+    for (const client of this.wss.clients) client.terminate();
+  }
+
   async close() {
     for (const client of this.wss.clients) client.terminate();
     await new Promise((resolve) => this.wss.close(resolve));

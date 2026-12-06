@@ -6,7 +6,7 @@ $ErrorActionPreference = "Stop"
 
 $Repo = "eagstu/moshi"
 $Branch = "main"
-$Version = "v0.03"
+$Version = "v0.04"
 $MoshiHome = Join-Path $env:USERPROFILE ".moshi"
 
 function Write-Step($msg) { Write-Host "$msg... " -NoNewline -ForegroundColor DarkGray }

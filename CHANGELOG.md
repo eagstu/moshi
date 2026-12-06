@@ -7,6 +7,14 @@ Todas as mudanças notáveis do Moshi são documentadas aqui.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.0.4] — 2026-12-06
+
+### Adicionado
+
+- **Estabilizador de conexão**: keepalive duplo (ping de aplicação a cada 10 s e ping de protocolo WebSocket a cada 15 s) com watchdog de pong — se não chegar resposta nem tráfego por 45 s, o socket morto é encerrado na hora para disparar a reconexão, em vez de ficar pendurado até o timeout.
+- **Reconexão automática com backoff exponencial** (1 s, 2 s, 4 s… até 30 s, com jitter): o attach, o daemon da conexão persistente e os comandos exec sobrevivem a quedas de rede e voltam sozinhos. Ao reconectar, o Moshi ressincroniza as terminais subscritas **retomando do último offset recebido**, sem duplicar o backlog.
+- Eventos `reconnecting`/`reconnected` na sessão; no modo attach o Moshi avisa em cinza quando cai e em verde claro quando volta.
+
 ## [0.0.3] — 2026-12-06
 
 ### Adicionado

@@ -139,6 +139,15 @@ moshi "$URL" "uptime"     # idem
 
 O daemon se encerra sozinho após 15 minutos sem uso (ajustável com `MOSHI_DAEMON_IDLE`, em ms) ou quando a sessão fecha. Para o comportamento antigo (conecta, executa e sai), use `--no-daemon` ou a variável `MOSHI_NO_DAEMON=1`.
 
+### Estabilizador
+
+A conexão vem com um estabilizador embutido, ativo em todos os modos:
+
+- **Keepalive duplo** — ping de aplicação a cada 10 s e ping de protocolo WebSocket a cada 15 s, para não deixar a conexão morrer em NATs, proxies e redes móveis.
+- **Watchdog de pong** — se não chegar resposta nem tráfego por 45 s, o socket morto é encerrado na hora, em vez de ficar pendurado.
+- **Reconexão automática** — backoff exponencial (1 s, 2 s, 4 s… até 30 s) até a conexão voltar. No attach, o Moshi avisa em cinza quando cai e em verde claro quando reconecta.
+- **Ressincronização sem duplicação** — ao reconectar, o fluxo do terminal retoma do último byte recebido, sem repetir o histórico.
+
 ## Atualizações
 
 Se houver uma versão nova no GitHub, **qualquer comando** mostra o aviso em amarelo antes de sair:
@@ -267,6 +276,7 @@ Toda a criptografia é feita localmente; o servidor SSHX só vê bytes cifrados.
 | `Node.js >= 18 é necessário` | Atualize o Node em [nodejs.org](https://nodejs.org) ou pelo gerenciador de pacotes da sua distro. |
 | Erro de rede / ECONNREFUSED | Host, proxy ou firewall bloqueando `wss://`. Teste abrir a sessão no navegador na mesma rede. |
 | Comando devolvendo saída estranha com o daemon | Rode uma vez com `--no-daemon` para isolar o problema, ou encerre o daemon aguardando 15 minutos. |
+| Conexão caindo toda hora | O estabilizador reconecta sozinho (veja `reconectando…` no attach). Se cair em loop, verifique a rede/proxy entre você e o servidor SSHX. |
 
 ## Desinstalar
 
@@ -292,7 +302,7 @@ npm install
 npm test
 ```
 
-Os testes usam o runner nativo do Node (`node --test`) e sobem um **servidor SSHX mock** local (loopback) que fala o protocolo real com a mesma criptografia: 8 testes de criptografia + 9 de integração.
+Os testes usam o runner nativo do Node (`node --test`) e sobem um **servidor SSHX mock** local (loopback) que fala o protocolo real com a mesma criptografia: 18 testes entre criptografia e integração (incluindo queda de conexão + reconexão automática).
 
 As mudanças de cada versão estão no changelog, em três idiomas: [Português](CHANGELOG.md) · [English](CHANGELOG.en.md) · [हिन्दी](CHANGELOG.hi.md).
 
