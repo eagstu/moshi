@@ -7,6 +7,20 @@ All notable changes to Moshi are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [0.0.7-beta] — 2026-12-06
+
+### About this version
+
+- **Test version (pre-release)**: no code changes — 0.0.7-beta is identical to 0.0.6, released to consolidate everything built since 0.0.3 and validate it against real sessions before the next stable version.
+- Anyone on 0.0.6 (or older) will see the yellow notice `An update is available! Install v0.07-beta with moshi update` on any command — just run `moshi update`.
+
+### What to validate
+
+- **Connection stabilizer**: drop the network (or leave the connection idle) and confirm that Moshi reconnects on its own and keeps running commands, without duplicating old terminal output.
+- **Automatic persistent connection**: chain several commands in the same session and confirm only the first connection is opened; then `moshi close <url>` (or `moshi close` for all) to stop it instantly.
+- **Ctrl+C in attach**: the first Ctrl+C goes to the remote terminal; two in a row (under 1 s) quit Moshi. Ctrl+] also exits.
+- **Update notice**: confirm the yellow notice appears on every invocation — help, commands and errors.
+
 ## [0.0.6] — 2026-12-06
 
 ### Fixed
