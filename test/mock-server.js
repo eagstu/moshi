@@ -159,6 +159,7 @@ export class MockSshx {
   }
 
   async close() {
+    for (const client of this.wss.clients) client.terminate();
     await new Promise((resolve) => this.wss.close(resolve));
   }
 }

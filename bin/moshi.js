@@ -1,32 +1,41 @@
 #!/usr/bin/env node
 /** Moshi — cliente SSH para sessões SSHX. */
+import { readFileSync } from "node:fs";
 import { parseSshxUrl } from "../lib/url.js";
 import { execCommand, listSession } from "../lib/exec.js";
+import { daemonExec } from "../lib/daemon.js";
 import { attach } from "../lib/attach.js";
-import { repl } from "../lib/repl.js";
+import { checkForUpdate, printUpdateNotice, runUpdate } from "../lib/update.js";
 import { banner, gray, green, red, yellow } from "../lib/style.js";
+
+const localVersion = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8")
+).version;
 
 const HELP_BODY = `Uso:
   moshi <url>                     Anexa um terminal interativo
-  moshi <url> --repl              Muitos comandos na mesma conexão
   moshi <url> "<comando>"         Executa um comando e sai
   moshi <url> --script <arq.sh>   Executa um script linha a linha
   moshi <url> --list              Lista terminais e usuários da sessão
+  moshi update                    Atualiza o Moshi para a última versão
 
 Opções:
   --new                  Cria um terminal novo em vez de usar o mais recente
-  --repl                 REPL persistente: conecta uma vez, roda vários comandos
   --timeout <ms>         Tempo máximo por comando (padrão: 30000)
   --name <nome>          Nome do usuário na sessão (padrão: moshi)
   --echo                 Mostra a saída bruta enquanto executa
+  --no-daemon            Não usar a conexão persistente (conecta e sai)
   -h, --help             Mostra esta ajuda
+
+A conexão é persistente por padrão: o primeiro comando mantém a sessão
+aberta em segundo plano e os próximos reutilizam a mesma conexão.
 
 A URL precisa conter a chave: https://sshx.io/s/<id>#<chave>[,<senha>]
 Com senha de escrita, o Moshi pode digitar; sem, apenas observa.
 
 Exemplos:
   moshi "https://sshx.io/s/A1b2C3#chave-secreta" "uname -a"
-  moshi "https://sshx.io/s/A1b2C3#chave,senha" --repl
+  moshi "https://sshx.io/s/A1b2C3#chave,senha" "df -h"
   moshi "https://sshx.io/s/A1b2C3#chave,senha" --script deploy.sh
 `;
 
@@ -36,7 +45,15 @@ function fail(msg) {
 }
 
 function parseArgs(argv) {
-  const opts = { timeoutMs: 30000, name: "moshi", echo: false, preferNew: false, list: false, script: null, repl: false };
+  const opts = {
+    timeoutMs: 30000,
+    name: "moshi",
+    echo: false,
+    preferNew: false,
+    list: false,
+    script: null,
+    noDaemon: false,
+  };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -53,12 +70,12 @@ function parseArgs(argv) {
       opts.echo = true;
     } else if (a === "--new") {
       opts.preferNew = true;
-    } else if (a === "--repl") {
-      opts.repl = true;
     } else if (a === "--list") {
       opts.list = true;
     } else if (a === "--script") {
       opts.script = argv[++i] || fail("--script exige um caminho");
+    } else if (a === "--no-daemon") {
+      opts.noDaemon = true;
     } else {
       rest.push(a);
     }
@@ -67,6 +84,11 @@ function parseArgs(argv) {
 }
 
 const { opts, rest } = parseArgs(process.argv.slice(2));
+
+if (rest[0] === "update") {
+  process.exit(await runUpdate());
+}
+
 if (!rest.length) {
   console.log(banner());
   console.log("");
@@ -81,6 +103,8 @@ try {
   fail(err.message);
 }
 
+const updateCheck = checkForUpdate(localVersion);
+
 process.on("unhandledRejection", (err) => {
   console.error(red("moshi: " + (err && err.message)));
   process.exit(1);
@@ -94,11 +118,18 @@ if (opts.list) {
     `${gray("terminais:")} ${info.shells.map(([id, w]) => `#${id} (${w.cols}x${w.rows})`).join(", ") || "nenhum"}`
   );
   console.log(`${gray("usuários:")} ${info.users.map(([, u]) => u.name || "?").join(", ") || "nenhum"}`);
+  await printUpdateNotice(updateCheck);
   process.exit(0);
 }
 
+function runOne(command) {
+  if (opts.noDaemon || process.env.MOSHI_NO_DAEMON) {
+    return execCommand(url, command, opts);
+  }
+  return daemonExec(url, command, opts).catch(() => execCommand(url, command, opts));
+}
+
 if (opts.script) {
-  const { readFileSync } = await import("node:fs");
   let script;
   try {
     script = readFileSync(opts.script, "utf8");
@@ -106,8 +137,9 @@ if (opts.script) {
     fail(`não foi possível ler o script: ${opts.script}`);
   }
   try {
-    const { code, output } = await execCommand(url, script.trim(), opts);
+    const { code, output } = await runOne(script.trim());
     if (output.trim()) process.stdout.write(output.trimEnd() + "\n");
+    await printUpdateNotice(updateCheck);
     process.exit(code);
   } catch (err) {
     fail(err.message);
@@ -117,16 +149,14 @@ if (opts.script) {
 if (rest.length > 1) {
   const command = rest.slice(1).join(" ");
   try {
-    const { code, output } = await execCommand(url, command, opts);
+    const { code, output } = await runOne(command);
     if (output.trim()) process.stdout.write(output.trimEnd() + "\n");
+    await printUpdateNotice(updateCheck);
     process.exit(code);
   } catch (err) {
     fail(err.message);
   }
 }
 
-if (opts.repl) {
-  await repl(url, opts).catch((err) => fail(err.message));
-} else {
-  attach(url, opts).catch((err) => fail(err.message));
-}
+attach(url, opts).catch((err) => fail(err.message));
+printUpdateNotice(updateCheck);

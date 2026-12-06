@@ -5,6 +5,22 @@ Todas as mudanças notáveis do Moshi são documentadas aqui.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.0.3] — 2026-12-06
+
+### Adicionado
+
+- **Conexão persistente automática**: o primeiro comando de uma sessão mantém a conexão aberta em segundo plano (daemon local, socket/pipes nomeados) e os próximos comandos reutilizam a mesma conexão — sem reconectar a cada comando e **sem precisar de flag**. O daemon se encerra sozinho após 15 minutos ocioso (`MOSHI_DAEMON_IDLE`) ou quando a sessão fecha.
+- **Aviso de atualização**: se houver versão nova no GitHub, todo comando mostra em amarelo `An update is available! Install v<versão> with moshi update` (checagem com cache de 30 minutos; `MOSHI_NO_UPDATE_CHECK=1` desativa).
+- **Comando `moshi update`**: baixa e executa o instalador oficial (Linux/macOS/Termux via `install.sh`, Windows via `install.ps1`).
+
+### Removido
+
+- Modo `--repl`: ficou redundante — o attach cobre o uso interativo e a conexão persistente agora é automática em todos os comandos.
+
+### Alterado
+
+- Opção `--no-daemon` para quem quiser o comportamento antigo (conecta, executa e sai).
+
 ## [0.0.2] — 2026-12-06
 
 ### Adicionado

@@ -40,17 +40,22 @@ test("execCommand roda pwd", async () => {
 });
 
 test("CLI bin/moshi.js executa comando e sai com o código correto", async () => {
-  const { stdout } = await run(process.execPath, [BIN, mock.url, "echo cli-test", "--timeout", "10000"]);
+  const env = { ...process.env, MOSHI_NO_DAEMON: "1" };
+  const { stdout } = await run(process.execPath, [BIN, mock.url, "echo cli-test", "--timeout", "10000"], { env });
   assert.match(stdout, /cli-test/);
 
   await assert.rejects(
-    run(process.execPath, [BIN, mock.url, "fail", "--timeout", "10000"]),
+    run(process.execPath, [BIN, mock.url, "fail", "--timeout", "10000"], { env }),
     (err) => err.code === 3
   );
 });
 
 test("CLI --list mostra a sessão", async () => {
-  const { stdout } = await run(process.execPath, [BIN, mock.url, "--list", "--timeout", "10000"]);
+  const { stdout } = await run(
+    process.execPath,
+    [BIN, mock.url, "--list", "--timeout", "10000"],
+    { env: { ...process.env, MOSHI_NO_DAEMON: "1" } }
+  );
   assert.match(stdout, /moshi-mock/);
   assert.match(stdout, /terminais: #1/);
 });
@@ -72,25 +77,18 @@ test("listSession retorna shells e usuários", async () => {
   assert.ok(info.users.length >= 1);
 });
 
-test("REPL roda vários comandos na mesma conexão", async () => {
+test("conexão persistente: dois comandos do CLI usam a mesma conexão", async () => {
   const connectionsBefore = mock.connections;
-  const child = spawn(process.execPath, [BIN, mock.url, "--repl", "--timeout", "10000"], {
-    stdio: ["pipe", "pipe", "pipe"],
-  });
-  let out = "";
-  child.stdout.on("data", (d) => (out += d.toString("utf8")));
-  child.stderr.on("data", (d) => (out += d.toString("utf8")));
-  child.stdin.write("echo um\necho dois\necho tres\nsair\n");
-  const code = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("REPL não encerrou: " + out)), 20000);
-    child.on("exit", (c) => {
-      clearTimeout(timer);
-      resolve(c);
-    });
-  });
-  assert.equal(code, 0);
-  assert.match(out, /um/);
-  assert.match(out, /dois/);
-  assert.match(out, /tres/);
-  assert.equal(mock.connections, connectionsBefore + 1, "deve usar uma única conexão");
+  const first = await run(process.execPath, [BIN, mock.url, "echo um", "--timeout", "10000"]);
+  assert.match(first.stdout, /um/);
+  const second = await run(process.execPath, [BIN, mock.url, "echo dois", "--timeout", "10000"]);
+  assert.match(second.stdout, /dois/);
+  assert.equal(mock.connections, connectionsBefore + 1, "deve reutilizar a mesma conexão via daemon");
+  const direct = await run(
+    process.execPath,
+    [BIN, mock.url, "echo tres", "--timeout", "10000"],
+    { env: { ...process.env, MOSHI_NO_DAEMON: "1" } }
+  );
+  assert.match(direct.stdout, /tres/);
+  assert.equal(mock.connections, connectionsBefore + 2, "--no-daemon conecta direto");
 });

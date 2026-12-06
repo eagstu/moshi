@@ -16,6 +16,8 @@ SSHX is a collaborative web terminal with end-to-end encryption. Moshi implement
   - [Manual installation](#manual-installation)
 - [Usage](#usage)
 - [Operating modes](#operating-modes)
+- [Persistent connection](#persistent-connection)
+- [Updates](#updates)
 - [Examples](#examples)
 - [Options](#options)
 - [Exit codes](#exit-codes)
@@ -121,9 +123,37 @@ https://sshx.io/s/XXXXXXXXX#KEY,writePassword
 |---|---|---|
 | **Exec** | `moshi <url> "command"` | Runs a command, prints its output and exits with the command's exit code. |
 | **Attach** | `moshi <url>` (no command) | Interactive terminal session, like a real SSH. `Ctrl+]` to detach. |
-| **REPL** | `moshi --repl <url>` | Many commands over the **same connection**, one per line — no reconnecting per command. `exit` or Ctrl+D quits. |
 | **List** | `moshi --list <url>` | Shows participants, open shells and whether you have write access. |
 | **Script** | `moshi --script <url>` | Prints only the raw command output, no frame — ideal for pipes. |
+| **Update** | `moshi update` | Updates Moshi to the latest version. |
+
+## Persistent connection
+
+The connection is **persistent by default, with no flag**: the first command of a session keeps the connection open in the background (a small local daemon, reached via local socket/named pipes) and the following commands reuse the same connection — no new handshake, no reconnecting per command.
+
+```sh
+moshi "$URL" "uname -a"   # connects and keeps the session open
+moshi "$URL" "df -h"      # reuses the same connection, instant
+moshi "$URL" "uptime"     # same
+```
+
+The daemon exits by itself after 15 idle minutes (tunable with `MOSHI_DAEMON_IDLE`, in ms) or when the session closes. For the old behavior (connect, run and exit), use `--no-daemon` or the `MOSHI_NO_DAEMON=1` variable.
+
+## Updates
+
+If there is a new version on GitHub, **any command** shows the yellow notice before exiting:
+
+```
+An update is available! Install v0.03 with moshi update
+```
+
+To update:
+
+```sh
+moshi update
+```
+
+It downloads and runs the official installer (`install.sh` on Linux/macOS/Termux, `install.ps1` on Windows). The check has a 30-minute local cache and never blocks commands; to disable it, set `MOSHI_NO_UPDATE_CHECK=1`.
 
 ## Examples
 
@@ -158,14 +188,11 @@ Interactive session:
 moshi "https://sshx.io/s/…#KEY"
 ```
 
-Many commands without reconnecting each time (REPL):
+Several commands reusing the same connection:
 
 ```sh
-moshi --repl "https://sshx.io/s/…#KEY,password"
-# moshi> uname -a
-# Linux srv-…
-# moshi> df -h
-# moshi> exit
+moshi "$URL" "uname -a"
+moshi "$URL" "df -h"
 ```
 
 Inspect the session:
@@ -181,7 +208,7 @@ moshi --list "https://sshx.io/s/…#KEY"
 | `<url>` | SSHX session URL (required, positional). |
 | `[command]` | Command to run. Without a command, enters attach mode. |
 | `--new` | Creates a new clean terminal before running the command. |
-| `--repl` | Persistent REPL: connects once and runs many commands on the same connection. |
+| `--no-daemon` | Disables the persistent connection (connect, run and exit). |
 | `--script` | Raw output, no frame (for pipelines). |
 | `--list` | Lists session users and shells without running anything. |
 | `--timeout <ms>` | Per-command timeout in milliseconds (default: 30000). |
@@ -239,6 +266,7 @@ All cryptography happens locally; the SSHX server only sees encrypted bytes. The
 | Installer returns 404 | Check the `raw.githubusercontent.com` URL and your connection. |
 | `Node.js >= 18 is required` | Update Node from [nodejs.org](https://nodejs.org) or your distro's package manager. |
 | Network error / ECONNREFUSED | Host, proxy or firewall blocking `wss://`. Try opening the session in a browser on the same network. |
+| Strange command output with the daemon | Run once with `--no-daemon` to isolate the problem, or kill the daemon by waiting 15 minutes. |
 
 ## Uninstall
 
@@ -273,14 +301,16 @@ Changes per version are documented in [CHANGELOG.md](CHANGELOG.md).
 ```
 moshi/
 ├── bin/
-│   └── moshi.js          CLI
+│   ├── moshi.js          CLI
+│   └── moshi-daemon.js   Persistent connection process
 ├── lib/
 │   ├── crypto.js         Argon2id + AES-CTR (input/output streams)
 │   ├── url.js            SSHX URL parser
 │   ├── session.js        WebSocket, CBOR, shells, subscribe
 │   ├── exec.js           Command execution with end marker
-│   ├── repl.js           REPL mode (many commands on one connection)
+│   ├── daemon.js         Automatic persistent connection (local daemon)
 │   ├── attach.js         Interactive mode (raw stdin)
+│   ├── update.js         Update check and `moshi update`
 │   └── style.js          CLI colors and visual identity
 ├── test/
 │   ├── mock-server.js    Fake SSHX server (real protocol)
