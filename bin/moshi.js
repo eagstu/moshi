@@ -23,6 +23,7 @@ const HELP_BODY = `Uso:
 
 Opções:
   --new                  Cria um terminal novo em vez de usar o mais recente
+  --shell <n>            Anexa a um terminal específico (ex.: --shell 1)
   --timeout <ms>         Tempo máximo por comando (padrão: 30000)
   --name <nome>          Nome do usuário na sessão (padrão: moshi)
   --echo                 Mostra a saída bruta enquanto executa
@@ -64,6 +65,7 @@ async function parseArgs(argv) {
     name: "moshi",
     echo: false,
     preferNew: false,
+    sid: null,
     list: false,
     script: null,
     noDaemon: false,
@@ -84,6 +86,9 @@ async function parseArgs(argv) {
       opts.echo = true;
     } else if (a === "--new") {
       opts.preferNew = true;
+    } else if (a === "--shell") {
+      opts.sid = parseInt(argv[++i], 10);
+      if (!Number.isFinite(opts.sid) || opts.sid < 0) await fail("--shell exige um número de terminal (ex.: --shell 1)");
     } else if (a === "--list") {
       opts.list = true;
     } else if (a === "--script") {

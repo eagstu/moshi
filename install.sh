@@ -8,7 +8,7 @@ set -u
 
 REPO="eagstu/moshi"
 BRANCH="main"
-VERSION="v0.08-beta"
+VERSION="v0.09-beta"
 MOSHI_HOME="${MOSHI_HOME:-$HOME/.moshi}"
 
 # ---------- cores ----------

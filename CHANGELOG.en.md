@@ -7,6 +7,19 @@ All notable changes to Moshi are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [0.0.9-beta] — 2026-12-06
+
+### Fixed
+
+- **Root cause of the instability found and eliminated**: `ensureShell` registered its wait for the shells snapshot **after** the server had already sent it — the wait timed out after 10 s and Moshi sent `create`, spawning a **spurious terminal** on every connection. On hibernating pods (backend asleep), that `create` killed the connection with code 1005, always ~10-15 s after connecting — that was the “extremely fast” drop. The current terminal state is now checked before waiting: connects in ~4 s, no spurious terminal, no drop. Validated against real sshx.io: connection alive past 45 s with commands running (it used to die at 10 s).
+- **Application-level ping removed**: the periodic `ping` application message is unnecessary (the WebSocket protocol ping already keeps everything alive) and older server versions may not know it.
+- **Ctrl+X inside nano works**: keystrokes typed while the connection was dropping were silently discarded. Attach now **holds keys in a buffer** (up to 64 KB) and delivers everything once reconnected.
+
+### Added
+
+- **Screen resync in attach**: after reconnecting, the screen is cleared and the terminal is re-downloaded from the start — nano/vim and other full-screen programs redraw correctly, with no corrupted display.
+- **`moshi <url> --shell <n>`**: attaches to a specific session terminal (e.g. `--shell 1`) instead of always taking the most recent one. Attach also shows the list of available terminals in the connection notice.
+
 ## [0.0.8-beta] — 2026-12-06
 
 ### Fixed

@@ -92,6 +92,15 @@ test("estabilizador: reconecta sozinho após queda e continua servindo comandos"
   session.close();
 });
 
+test("ensureShell não cria terminal esporão quando já existe um", async () => {
+  const session = await connectSession(parseSshxUrl(mock.url), { autoReconnect: false });
+  const before = new Set(session.shells.keys());
+  const sid = await session.ensureShell({});
+  assert.ok(before.has(sid), "deve usar um terminal que já existia");
+  assert.equal(session.shells.size, before.size, "não deve criar terminal novo");
+  session.close();
+});
+
 test("moshi close encerra o daemon da conexão persistente", async () => {
   const parsed = parseSshxUrl(mock.url);
   await daemonExec(parsed, "echo setup-close", { timeoutMs: 10000 });

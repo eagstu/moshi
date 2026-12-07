@@ -225,6 +225,7 @@ moshi --list "https://sshx.io/s/…#CHAVE"
 | `<url>` | URL da sessão SSHX (obrigatória, posicional). |
 | `[comando]` | Comando a executar. Sem comando, entra no modo attach. |
 | `--new` | Cria um terminal novo e limpo antes de executar o comando. |
+| `--shell <n>` | Usa um terminal específico da sessão (ex.: `--shell 1`). No attach, anexa ao terminal escolhido. |
 | `--no-daemon` | Desativa a conexão persistente (conecta, executa e sai). |
 | `--script` | Saída bruta, sem moldura (para usar em pipelines). |
 | `--list` | Lista usuários e shells da sessão, sem executar nada. |
